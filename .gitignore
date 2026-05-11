@@ -1,0 +1,5 @@
+# Local backup conventions used during deployment
+index.html.bak-*
+*.swp
+.DS_Store
+Thumbs.db

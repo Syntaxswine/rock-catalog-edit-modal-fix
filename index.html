@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Mineral Specimen Catalog</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#1a1a2e;--surface:#16213e;--surface2:#0f3460;--accent:#e94560;--accent2:#533483;--text:#eee;--text2:#aaa;--border:#2a2a4a;--radius:10px}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:16px}
+header{background:var(--surface);padding:.75rem 1rem;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--accent);position:sticky;top:0;z-index:50}
+header h1{font-size:1.2rem;display:flex;align-items:center;gap:.4rem}
+header h1::before{content:'💎';font-size:1.4rem}
+.header-actions{display:flex;gap:.5rem;align-items:center}
+.controls{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;padding:.75rem 1rem;background:var(--surface);position:sticky;top:52px;z-index:40}
+.controls input,.controls select{background:var(--bg);color:var(--text);border:1px solid var(--border);padding:.65rem .75rem;border-radius:var(--radius);font-size:1rem;min-height:44px}
+.controls input{flex:1 1 100%;min-width:0}
+.controls select{flex:1 1 calc(33% - .35rem);min-width:0}
+.btn{padding:.65rem 1.1rem;border:none;border-radius:var(--radius);cursor:pointer;font-size:.95rem;font-weight:600;transition:all .15s;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:.3rem}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:active{background:#c73652;transform:scale(.96)}
+.btn-secondary{background:var(--accent2);color:#fff}
+.btn-danger{background:#c0392b;color:#fff}
+.btn-danger:active{background:#e74c3c}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:active{background:var(--surface2)}
+.btn-small{padding:.3rem .6rem;font-size:.8rem;min-height:32px;min-width:32px}
+.stats{color:var(--text2);font-size:.85rem;width:100%;text-align:center;padding:.25rem 0}
+.sort-bar{display:flex;gap:.4rem;align-items:center;padding:.4rem 1rem;background:var(--bg);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.sort-bar .chip{padding:.4rem .7rem;border-radius:20px;font-size:.8rem;background:var(--surface);color:var(--text2);border:1px solid var(--border);white-space:nowrap;cursor:pointer;min-height:36px;display:flex;align-items:center}
+.sort-bar .chip.active{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+/* --- Desktop: table view --- */
+.table-wrap{overflow-x:auto;padding:0 .5rem .5rem;display:none}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{background:var(--surface2);color:var(--text);padding:.7rem .5rem;text-align:left;cursor:pointer;user-select:none;white-space:nowrap;position:sticky;top:0}
+th:hover{background:var(--accent2)}
+th .sort-arrow{margin-left:4px;opacity:.3;font-size:.7rem}
+th.sorted .sort-arrow{opacity:1}
+td{padding:.6rem .5rem;border-bottom:1px solid var(--border);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tr:hover{background:var(--surface)}
+tr{cursor:pointer}
+/* --- Mobile: card view --- */
+.card-list{padding:.5rem;display:flex;flex-direction:column;gap:.5rem}
+.card{background:var(--surface);border-radius:var(--radius);padding:.85rem 1rem;cursor:pointer;border:1px solid var(--border);transition:background .15s;-webkit-user-select:none;user-select:none}
+.card:active{background:var(--surface2)}
+.card-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.3rem}
+.card-num{font-size:.8rem;color:var(--accent);font-weight:700}
+.card-drawer{font-size:.75rem;color:var(--text2);background:var(--bg);padding:.15rem .5rem;border-radius:12px}
+.card-mineral{font-size:1.05rem;font-weight:600;margin-bottom:.15rem}
+.card-variety{font-size:.85rem;color:var(--accent2);font-weight:500;margin-bottom:.25rem}
+.card-locality{font-size:.85rem;color:var(--text2);margin-bottom:.2rem}
+.card-meta{display:flex;gap:.6rem;flex-wrap:wrap;font-size:.78rem;color:var(--text2)}
+.card-meta span{background:var(--bg);padding:.1rem .45rem;border-radius:8px}
+.card-status{color:var(--accent)!important}
+.card-photo-dot{width:8px;height:8px;border-radius:50%;background:#2ecc71;display:inline-block;margin-left:.3rem;vertical-align:middle}
+/* --- Modal --- */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;justify-content:center;align-items:flex-start;padding:1rem;overflow-y:auto}
+.modal-overlay.active{display:flex}
+.modal{background:var(--surface);border-radius:var(--radius);padding:1.25rem;width:100%;max-width:800px;margin:auto;border:1px solid var(--border)}
+.modal h2{margin-bottom:1rem;color:var(--accent);font-size:1.15rem}
+/* --- Photo Gallery --- */
+.photo-gallery{display:flex;gap:.5rem;overflow-x:auto;scroll-snap-type:x mandatory;padding:.5rem 0;margin-bottom:1rem}
+.photo-gallery .photo-item{flex:1 1 0;min-width:0;max-width:100%;scroll-snap-align:start;position:relative;border-radius:8px;overflow:hidden;background:#111}
+.photo-gallery.has-scroll .photo-item{flex:0 0 calc(25% - .375rem)}
+.photo-item img{width:100%;height:200px;object-fit:contain;background:#111;cursor:pointer}
+.lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:200;justify-content:center;align-items:center;cursor:pointer}
+.lightbox.active{display:flex}
+.lightbox img{max-width:95vw;max-height:95vh;object-fit:contain;border-radius:4px;cursor:default}
+.lightbox-close{position:fixed;top:1rem;right:1.5rem;color:#fff;font-size:2rem;cursor:pointer;z-index:201;opacity:.7}
+.lightbox-close:hover{opacity:1}
+.lightbox-nav{position:fixed;top:50%;color:#fff;font-size:2.5rem;cursor:pointer;opacity:.6;z-index:201;user-select:none;transform:translateY(-50%)}
+.lightbox-nav:hover{opacity:1}
+.lightbox-prev{left:1rem}
+.lightbox-next{right:1rem}
+.photo-label{position:absolute;bottom:4px;left:4px;background:rgba(0,0,0,.7);color:#fff;padding:2px 6px;border-radius:4px;font-size:.7rem}
+.photo-delete{position:absolute;top:4px;right:4px;background:rgba(255,0,0,.7);color:#fff;border:none;border-radius:50%;width:20px;height:20px;cursor:pointer;font-size:.7rem;display:none;line-height:20px;text-align:center}
+.photo-item:hover .photo-delete{display:block}
+.photo-placeholder{display:flex;align-items:center;justify-content:center;width:100%;min-height:120px;border:2px dashed var(--border);border-radius:8px;color:var(--text2);font-size:.9rem;margin-bottom:1rem}
+.photo-add-form{background:var(--bg);border-radius:8px;padding:.75rem;margin-bottom:1rem;display:none;gap:.5rem;flex-wrap:wrap;align-items:end}
+.photo-add-form.active{display:flex}
+.photo-add-form .form-group{flex:1 1 120px;min-width:0}
+.photo-add-form input,.photo-add-form select{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:.4rem;border-radius:6px;font-size:.85rem;width:100%;min-height:36px}
+.photo-actions{display:flex;gap:.5rem;align-items:center;margin-bottom:.5rem}
+/* --- Form --- */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.form-group{display:flex;flex-direction:column;gap:.25rem}
+.form-group.full{grid-column:1/-1}
+.form-group label{font-size:.78rem;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.form-group input,.form-group textarea,.form-group select{background:var(--bg);color:var(--text);border:1px solid var(--border);padding:.6rem;border-radius:8px;font-size:1rem;min-height:44px}
+.form-group textarea{min-height:70px;resize:vertical}
+.modal-actions{display:flex;gap:.5rem;margin-top:1.25rem;justify-content:flex-end}
+.export-link{color:var(--accent);text-decoration:none;font-size:.85rem;min-height:44px;display:flex;align-items:center}
+/* People panel */
+.people-panel{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:90;justify-content:center;align-items:flex-start;padding:1rem;overflow-y:auto}
+.people-panel.active{display:flex}
+.people-content{background:var(--surface);border-radius:var(--radius);padding:1.25rem;width:100%;max-width:900px;margin:auto;border:1px solid var(--border);max-height:90vh;overflow-y:auto}
+.people-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;gap:.5rem;flex-wrap:wrap}
+.people-header h2{color:var(--accent);font-size:1.15rem;margin:0}
+.people-search{background:var(--bg);color:var(--text);border:1px solid var(--border);padding:.5rem;border-radius:8px;font-size:.9rem;flex:1;min-width:120px}
+.people-grid{display:flex;flex-direction:column;gap:.5rem}
+.person-card{background:var(--bg);border-radius:8px;padding:.75rem 1rem;cursor:pointer;border:1px solid var(--border);transition:background .15s}
+.person-card:hover{background:var(--surface2)}
+.person-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:.25rem}
+.person-name{font-weight:600;font-size:1rem}
+.person-detail{font-size:.82rem;color:var(--text2)}
+.role-badge{padding:.1rem .45rem;border-radius:8px;font-size:.7rem;font-weight:600;display:inline-block}
+.role-dealer{background:#27ae60;color:#fff}
+.role-collector{background:var(--accent2);color:#fff}
+.role-friend{background:#2980b9;color:#fff}
+.role-family{background:#f39c12;color:#fff}
+.role-agent{background:#e84393;color:#fff}
+.role-other{background:#636e72;color:#fff}
+.person-specimens{font-size:.75rem;color:var(--text2);margin-top:.2rem}
+/* --- Responsive breakpoints --- */
+@media(max-width:768px){
+  .table-wrap{display:none!important}
+  .card-list{display:flex}
+  .sort-bar{display:flex}
+  .form-grid{grid-template-columns:1fr}
+  .modal-overlay{padding:0}
+  .modal{border-radius:0;min-height:100vh;display:flex;flex-direction:column}
+  .modal .form-grid{flex:1;overflow-y:auto}
+  .modal-actions{padding-top:.75rem;border-top:1px solid var(--border)}
+  .photo-item img{height:150px}
+}
+@media(min-width:769px){
+  .table-wrap{display:block!important}
+  .card-list{display:none!important}
+  .sort-bar{display:none!important}
+  header{padding:.75rem 2rem}
+  .controls{padding:.75rem 2rem}
+  .controls input{flex:1 1 250px}
+  .controls select{flex:0 1 160px}
+  .table-wrap{padding:0 1rem 1rem}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Rock Catalog</h1>
+  <div class="header-actions">
+    <a href="/api/export/csv" class="export-link">📥</a>
+    <button class="btn btn-ghost btn-small" onclick="togglePeople()" title="People">👥</button>
+    <button class="btn btn-primary" onclick="openAdd()">+ Add</button>
+  </div>
+</header>
+<div class="controls">
+  <input type="search" id="search" placeholder="Search specimens..." oninput="debounceLoad()">
+  <select id="fCollection" onchange="applyFiltersAndRender()"><option value="">All Items</option><option value="COL">Collection</option><option value="SHP">Shop</option><option value="INV">Inventory</option></select>
+  <select id="fDrawer" onchange="applyFiltersAndRender()"><option value="">All Drawers</option></select>
+  <select id="fSize" onchange="applyFiltersAndRender()"><option value="">All Sizes</option></select>
+  <select id="fMineral" onchange="applyFiltersAndRender()"><option value="">All Minerals</option></select>
+  <span class="stats" id="stats"></span>
+</div>
+<div class="sort-bar" id="sortBar">
+  <span style="font-size:.75rem;color:var(--text2);white-space:nowrap">Sort:</span>
+  <div class="chip active" data-col="number">No.</div>
+  <div class="chip" data-col="collection">Type</div>
+  <div class="chip" data-col="mineral">Mineral</div>
+  <div class="chip" data-col="locality">Locality</div>
+  <div class="chip" data-col="drawer">Drawer</div>
+  <div class="chip" data-col="size">Size</div>
+  <div class="chip" data-col="status">Status</div>
+  <div class="chip" data-col="est_low_asc" data-fixed="asc">Est. Low ↑</div>
+  <div class="chip" data-col="est_low_desc" data-fixed="desc">Est. Low ↓</div>
+  <div class="chip" data-col="est_high_asc" data-fixed="asc">Est. High ↑</div>
+  <div class="chip" data-col="est_high_desc" data-fixed="desc">Est. High ↓</div>
+</div>
+
+<!-- Desktop table -->
+<div class="table-wrap">
+<table>
+<thead><tr>
+  <th onclick="sortBy('number')">No.<span class="sort-arrow">▲</span></th>
+  <th onclick="sortBy('collection')">Type<span class="sort-arrow">▲</span></th>
+  <th onclick="sortBy('mineral')">Mineral<span class="sort-arrow">▲</span></th>
+  <th onclick="sortBy('variety')">Variety<span class="sort-arrow">▲</span></th>
+  <th onclick="sortBy('locality')">Locality<span class="sort-arrow">▲</span></th>
+  <th onclick="sortBy('catalog_number')">Cat#<span class="sort-arrow">▲</span></th>
+  <th onclick="sortBy('size')">Size<span class="sort-arrow">▲</span></th>
+  <th onclick="sortBy('drawer')">Drawer<span class="sort-arrow">▲</span></th>
+  <th onclick="sortBy('notes')">Notes<span class="sort-arrow">▲</span></th>
+  <th onclick="sortBy('status')">Status<span class="sort-arrow">▲</span></th>
+  <th onclick="cycleEstSort()">Est. Value<span class="sort-arrow" id="estArrow">▲</span></th>
+  <th onclick="sortBy('price_paid')">Paid<span class="sort-arrow">▲</span></th>
+  <th onclick="sortBy('sold_for')">Sold For<span class="sort-arrow">▲</span></th>
+  <th onclick="sortBy('hazard_type')">Hazards<span class="sort-arrow">▲</span></th>
+</tr></thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+
+<!-- Mobile card list -->
+<div class="card-list" id="cardList"></div>
+
+<div class="modal-overlay" id="modal">
+<div class="modal">
+  <h2 id="modalTitle">Edit Specimen</h2>
+  <input type="hidden" id="f_id">
+
+  <!-- Photo Gallery Section -->
+  <div id="photoSection" style="display:none">
+    <div class="photo-actions">
+      <button class="btn btn-secondary btn-small" onclick="togglePhotoForm()">📷 Add Photo</button>
+    </div>
+    <div class="photo-add-form" id="photoAddForm">
+      <div class="form-group"><label>Photo</label><input type="file" id="photoFile" accept="image/*"></div>
+      <div class="form-group"><label>Light Source</label>
+        <select id="photoLightSource" onchange="updateWavelengthHint()">
+          <option value="natural">Natural</option>
+          <option value="uv">UV</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Wavelength (nm)</label><input type="number" id="photoWavelength" placeholder="e.g. 365"></div>
+      <div class="form-group"><label>Caption</label><input type="text" id="photoCaption" placeholder="Optional"></div>
+      <button class="btn btn-primary btn-small" onclick="uploadPhoto()">Upload</button>
+      <button class="btn btn-ghost btn-small" onclick="togglePhotoForm()">Cancel</button>
+    </div>
+    <div id="photoGallery"></div>
+  </div>
+
+  <div class="form-grid">
+    <div class="form-group"><label>Number</label><input id="f_number" type="number" inputmode="numeric"></div>
+    <div class="form-group"><label>Mineral</label><input id="f_mineral"></div>
+    <div class="form-group"><label>Variety</label><input id="f_variety"></div>
+    <div class="form-group"><label>Catalog Number</label><input id="f_catalog_number"></div>
+    <div class="form-group"><label>Size</label><input id="f_size"></div>
+    <div class="form-group"><label>Drawer</label><input id="f_drawer"></div>
+    <div class="form-group"><label>Weight (g)</label><input id="f_weight_grams" type="number" step="0.01" inputmode="decimal"></div>
+    <div class="form-group full"><label>Locality</label><input id="f_locality"></div>
+    <div class="form-group full"><label>Notes</label><textarea id="f_notes"></textarea></div>
+    <div class="form-group"><label>Status</label><input id="f_status"></div>
+    <div class="form-group"><label>Continent</label><input id="f_continent"></div>
+    <div class="form-group"><label>Price Notes</label><input id="f_price_notes"></div>
+    <div class="form-group"><label>Estimated Value</label><input id="f_estimated_value" placeholder="$10-30"></div>
+    <div class="form-group"><label>Price Paid</label><input id="f_price_paid" placeholder="$25"></div>
+    <div class="form-group"><label>Sold For</label><input id="f_sold_for" placeholder="$50"></div>
+    <div class="form-group"><label>Asking Price</label><input id="f_asking_price" placeholder="$25"></div>
+    <div class="form-group"><label>Date Acquired</label><input id="f_date_acquired" placeholder="2024-01-15"></div>
+    <div class="form-group"><label>Date Sold</label><input id="f_date_sold" placeholder="2025-03-01"></div>
+    <div class="form-group"><label>Collection</label><select id="f_collection"><option value="COL">COL — Collection</option><option value="SHP">SHP — Shop</option><option value="INV">INV — Inventory</option></select></div>
+    <div class="form-group"><label>Purchased From</label><input id="f_purchased_from" placeholder="Dealer, show, store, etc." list="peopleDatalist" oninput="matchPurchasedFrom()"><datalist id="peopleDatalist"></datalist><input type="hidden" id="f_purchased_from_id"></div>
+    <div class="form-group"><label>Label Status</label><select id="f_label_status"><option value="unverified">⚠️ Unverified</option><option value="verified">✅ Verified</option><option value="mismatch">❌ Mismatch</option><option value="unlabeled">🏷️ Unlabeled</option><option value="uncertain">❓ Uncertain</option></select></div>
+    <div class="form-group"><label>Hazard Type</label><input id="f_hazard_type"></div>
+    <div class="form-group full"><label>Hazard Notes</label><input id="f_hazard_notes"></div>
+    <div class="form-group full"><label>Photo Path</label><input id="f_photo_path" placeholder="/path/to/photo.jpg"></div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn btn-danger" id="deleteBtn" onclick="deleteSpecimen()">Delete</button>
+    <div style="flex:1"></div>
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveSpecimen()">Save</button>
+  </div>
+</div>
+</div>
+
+<!-- People Panel -->
+<div class="people-panel" id="peoplePanel" onclick="if(event.target===this)togglePeople()">
+<div class="people-content">
+  <div class="people-header">
+    <h2>👥 People</h2>
+    <input type="search" class="people-search" id="peopleSearch" placeholder="Search people..." oninput="filterPeople()">
+    <select class="people-search" id="peopleRoleFilter" style="flex:0 0 auto;width:120px" onchange="loadPeople()"><option value="">All Roles</option><option value="dealer">Dealer</option><option value="collector">Collector</option><option value="friend">Friend</option><option value="family">Family</option><option value="agent">Agent</option><option value="other">Other</option></select>
+    <button class="btn btn-primary btn-small" onclick="openPersonAdd()">+ Add</button>
+    <button class="btn btn-ghost btn-small" onclick="togglePeople()">✕</button>
+  </div>
+  <div class="people-grid" id="peopleGrid"></div>
+</div>
+</div>
+
+<!-- Person Edit Modal -->
+<div class="modal-overlay" id="personModal">
+<div class="modal">
+  <h2 id="personModalTitle">Edit Person</h2>
+  <input type="hidden" id="p_id">
+  <div class="form-grid">
+    <div class="form-group"><label>Name</label><input id="p_name"></div>
+    <div class="form-group"><label>Role</label><select id="p_role"><option value="dealer">Dealer</option><option value="collector">Collector</option><option value="friend">Friend</option><option value="family">Family</option><option value="agent">Agent</option><option value="other">Other</option></select></div>
+    <div class="form-group"><label>Location</label><input id="p_location"></div>
+    <div class="form-group"><label>Contact Info</label><input id="p_contact_info"></div>
+    <div class="form-group"><label>Website</label><input id="p_website"></div>
+    <div class="form-group"><label>First Met</label><input id="p_first_met"></div>
+    <div class="form-group full"><label>Specialty</label><input id="p_specialty"></div>
+    <div class="form-group full"><label>Notes</label><textarea id="p_notes"></textarea></div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn btn-danger" id="personDeleteBtn" onclick="deletePerson()">Delete</button>
+    <div style="flex:1"></div>
+    <button class="btn btn-ghost" onclick="closePersonModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="savePerson()">Save</button>
+  </div>
+</div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="if(event.target===this)closeLightbox()">
+  <span class="lightbox-close" onclick="closeLightbox()">&times;</span>
+  <span class="lightbox-nav lightbox-prev" onclick="navLightbox(-1)">&#8249;</span>
+  <span class="lightbox-nav lightbox-next" onclick="navLightbox(1)">&#8250;</span>
+  <img id="lightboxImg" src="" alt="">
+</div>
+
+<script>
+let allData=[], sortCol='number', sortDir=1, totalCount=0, loadTimer=null;
+let lightboxPhotos=[], lightboxIdx=0;
+
+// [FIX 2026-05-11] Remember the original record loaded into the edit modal so
+// saveSpecimen() can diff against it and only PUT what actually changed.
+// Without this, the modal sends every field on save — overwriting null with ""
+// and silently flipping personal/inventory collection values to COL via mapCollection.
+let editOriginal = null;
+let editOriginalPerson = null;
+
+function debounceLoad(){clearTimeout(loadTimer);loadTimer=setTimeout(loadData,200)}
+
+async function loadData(){
+  const q=document.getElementById('search').value;
+  const params=new URLSearchParams();
+  if(q) params.set('q',q);
+  const r=await fetch('/api/specimens?'+params);
+  allData=await r.json();
+  totalCount=allData.length;
+  applyFiltersAndRender();
+}
+
+function applyFiltersAndRender(){
+  let d=allData;
+  const fc=document.getElementById('fCollection').value;
+  const fd=document.getElementById('fDrawer').value;
+  const fs=document.getElementById('fSize').value;
+  const fm=document.getElementById('fMineral').value;
+  if(fc) d=d.filter(r=>mapCollection(r.collection)===fc);
+  if(fd) d=d.filter(r=>r.drawer===fd);
+  if(fs) d=d.filter(r=>r.size===fs);
+  if(fm) d=d.filter(r=>r.mineral===fm);
+  function natKey(s){
+    return String(s||'').split(/(\d+)/).map((p,i)=>i%2?p.padStart(12,'0'):p.toLowerCase());
+  }
+  d.sort((a,b)=>{
+    let va,vb,dir=sortDir;
+    if(sortCol==='est_low_asc'){va=a.est_low||0;vb=b.est_low||0;dir=1;return va-vb||0;}
+    if(sortCol==='est_low_desc'){va=a.est_low||0;vb=b.est_low||0;dir=1;return vb-va||0;}
+    if(sortCol==='est_high_asc'){va=a.est_high||0;vb=b.est_high||0;dir=1;return va-vb||0;}
+    if(sortCol==='est_high_desc'){va=a.est_high||0;vb=b.est_high||0;dir=1;return vb-va||0;}
+    if(sortCol==='number'){
+      const ka=natKey(a.number),kb=natKey(b.number);
+      for(let i=0;i<Math.max(ka.length,kb.length);i++){
+        const pa=ka[i]||'',pb=kb[i]||'';
+        if(pa<pb) return -sortDir;
+        if(pa>pb) return sortDir;
+      }
+      return 0;
+    }
+    va=String(a[sortCol]||'').toLowerCase();vb=String(b[sortCol]||'').toLowerCase();
+    return va<vb?-sortDir:va>vb?sortDir:0;
+  });
+  document.getElementById('stats').textContent=`Showing ${d.length} of ${totalCount}`;
+  const tbody=document.getElementById('tbody');
+  tbody.innerHTML=d.map(r=>`<tr onclick="openEdit(${r.id})" style="${r.hazard_type?'color:#ffd000':''}">
+    <td>${r.number||''}</td><td>${typeBadge(r.collection)}</td><td>${esc(r.mineral)}${labelBadge(r.label_status)}</td><td>${esc(r.variety||'')}</td>
+    <td title="${esc(r.locality)}">${esc(r.locality)}</td><td>${esc(r.catalog_number)}</td>
+    <td>${esc(r.size)}</td><td>${esc(r.drawer)}</td>
+    <td title="${esc(r.notes)}">${esc(r.notes)}</td><td>${esc(r.status||'')}</td>
+    <td>${esc(r.estimated_value||'')}</td><td>${esc(r.price_paid||'')}</td><td>${esc(r.sold_for||'')}</td>
+    <td>${esc(r.hazard_type||'')}</td></tr>`).join('');
+  const cl=document.getElementById('cardList');
+  cl.innerHTML=d.map(r=>{
+    let meta=[];
+    if(r.size) meta.push(`<span>${esc(r.size)}</span>`);
+    if(r.catalog_number) meta.push(`<span>Cat# ${esc(r.catalog_number)}</span>`);
+    if(r.status) meta.push(`<span class="card-status">${esc(r.status)}</span>`);
+    if(r.estimated_value) meta.push(`<span>💰 ${esc(r.estimated_value)}</span>`);
+    if(r.price_paid) meta.push(`<span>Paid: ${esc(r.price_paid)}</span>`);
+    if(r.sold_for) meta.push(`<span>Sold: ${esc(r.sold_for)}</span>`);
+    if(r.asking_price) meta.push(`<span>Ask: ${esc(r.asking_price)}</span>`);
+    if(r.hazard_type) meta.push(`<span>⚠️ ${esc(r.hazard_type)}</span>`);
+    if(r.price_notes) meta.push(`<span>${esc(r.price_notes)}</span>`);
+    const photo=r.photo_path?`<span class="card-photo-dot" title="Has photo"></span>`:'';
+    return `<div class="card" onclick="openEdit(${r.id})" style="${r.hazard_type?'color:#ffd000':''}">
+      <div class="card-top"><span class="card-num">#${r.number}${photo} ${typeBadge(r.collection)}</span><span class="card-drawer">${esc(r.drawer)}</span></div>
+      <div class="card-mineral">${esc(r.mineral)}${labelBadge(r.label_status)}</div>
+      ${r.variety?`<div class="card-variety">${esc(r.variety)}</div>`:''}
+      ${r.locality?`<div class="card-locality">📍 ${esc(r.locality)}</div>`:''}
+      ${meta.length?`<div class="card-meta">${meta.join('')}</div>`:''}
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.sort-bar .chip').forEach(c=>{
+    c.classList.toggle('active',c.dataset.col===sortCol);
+  });
+}
+
+function mapCollection(c){if(c==='personal')return'COL';if(c==='shop')return'SHP';if(c==='inventory')return'INV';return c||'COL'}
+function typeBadge(c){const t=mapCollection(c);const colors={COL:'background:var(--surface2);color:var(--text2)',SHP:'background:#27ae60;color:#fff',INV:'background:#f39c12;color:#fff'};return`<span style="${colors[t]||colors.COL};padding:.1rem .45rem;border-radius:8px;font-size:.7rem;font-weight:600">${esc(t)}</span>`}
+function labelBadge(s){if(!s||s==='verified')return'';const icons={unverified:'',mismatch:' ❌',unlabeled:' 🏷️',uncertain:' ❓'};return icons[s]||''}
+function esc(s){return s?String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'):''}
+
+const estCycle=['est_high_desc','est_high_asc','est_low_desc','est_low_asc'];
+const estLabels={'est_high_desc':'High ▼','est_high_asc':'High ▲','est_low_desc':'Low ▼','est_low_asc':'Low ▲'};
+function cycleEstSort(){
+  const i=estCycle.indexOf(sortCol);
+  sortCol=estCycle[(i+1)%4];
+  sortDir=1;
+  const arrow=document.getElementById('estArrow');
+  if(arrow) arrow.textContent=estLabels[sortCol]||'▲';
+  applyFiltersAndRender();
+}
+function sortBy(col){
+  if(col.startsWith('est_')){sortCol=col;sortDir=1;}
+  else if(sortCol===col) sortDir*=-1; else{sortCol=col;sortDir=1}
+  applyFiltersAndRender();
+}
+
+document.getElementById('sortBar').addEventListener('click',e=>{
+  const chip=e.target.closest('.chip');
+  if(!chip) return;
+  sortBy(chip.dataset.col);
+});
+
+function populateFilters(){
+  const drawers=new Set(), sizes=new Set(), minerals=new Set();
+  allData.forEach(r=>{
+    if(r.drawer) drawers.add(r.drawer);
+    if(r.size) sizes.add(r.size);
+    if(r.mineral) minerals.add(r.mineral);
+  });
+  fillSelect('fDrawer',[...drawers].sort(),'All Drawers');
+  fillSelect('fSize',[...sizes].sort(),'All Sizes');
+  fillSelect('fMineral',[...minerals].sort(),'All Minerals');
+}
+
+function fillSelect(id, opts, label){
+  const sel=document.getElementById(id);
+  const cur=sel.value;
+  sel.innerHTML=`<option value="">${label}</option>`+opts.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('');
+  sel.value=cur;
+}
+
+const fields=['id','number','mineral','variety','locality','catalog_number','size','drawer','notes','status','continent','price_notes','estimated_value','price_paid','sold_for','asking_price','date_acquired','date_sold','collection','hazard_type','hazard_notes','photo_path','weight_grams','purchased_from','purchased_from_id','label_status'];
+
+function getPhotoLabel(photo){
+  if(photo.light_source==='natural') return 'Natural';
+  if(photo.light_source==='uv' && photo.wavelength_nm){
+    const w=photo.wavelength_nm;
+    if(w<=254) return w+'nm SW';
+    if(w<=312) return w+'nm MW';
+    return w+'nm LW';
+  }
+  if(photo.wavelength_nm) return photo.wavelength_nm+'nm';
+  return photo.light_source||'Photo';
+}
+
+async function loadPhotos(specimenId){
+  const r=await fetch('/api/specimens/'+specimenId+'/photos');
+  const photos=await r.json();
+  const gallery=document.getElementById('photoGallery');
+  if(!photos.length){
+    gallery.innerHTML='<div class="photo-placeholder">No photos yet — click Add Photo above</div>';
+    return;
+  }
+  const cls=photos.length>4?'photo-gallery has-scroll':'photo-gallery';
+  lightboxPhotos=photos.map(p=>'/photos/'+p.specimen_id+'/'+p.file_path.split('/').pop());
+  gallery.innerHTML=`<div class="${cls}">`+photos.map((p,i)=>`<div class="photo-item">
+    <img src="/photos/${p.specimen_id}/${p.file_path.split('/').pop()}" alt="${esc(p.caption||'')}" onclick="openLightbox(${i})">
+    <span class="photo-label">${esc(getPhotoLabel(p))}</span>
+    <button class="photo-delete" onclick="deletePhoto(event,${p.id})" title="Delete photo">&times;</button>
+  </div>`).join('')+'</div>';
+}
+
+function openLightbox(idx){lightboxIdx=idx;document.getElementById('lightboxImg').src=lightboxPhotos[idx];document.getElementById('lightbox').classList.add('active');document.addEventListener('keydown',lightboxKey)}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('active');document.removeEventListener('keydown',lightboxKey)}
+function navLightbox(d){lightboxIdx=(lightboxIdx+d+lightboxPhotos.length)%lightboxPhotos.length;document.getElementById('lightboxImg').src=lightboxPhotos[lightboxIdx]}
+function lightboxKey(e){if(e.key==='Escape')closeLightbox();if(e.key==='ArrowLeft')navLightbox(-1);if(e.key==='ArrowRight')navLightbox(1)}
+
+function togglePhotoForm(){
+  document.getElementById('photoAddForm').classList.toggle('active');
+}
+
+function updateWavelengthHint(){
+  const ls=document.getElementById('photoLightSource').value;
+  const wl=document.getElementById('photoWavelength');
+  if(ls==='natural'){wl.value='';wl.disabled=true;}
+  else{wl.disabled=false;}
+}
+
+async function uploadPhoto(){
+  const id=document.getElementById('f_id').value;
+  if(!id) return alert('Save the specimen first before adding photos.');
+  const fileInput=document.getElementById('photoFile');
+  if(!fileInput.files.length) return alert('Select a file.');
+  const fd=new FormData();
+  fd.append('file',fileInput.files[0]);
+  fd.append('light_source',document.getElementById('photoLightSource').value);
+  fd.append('wavelength_nm',document.getElementById('photoWavelength').value);
+  fd.append('caption',document.getElementById('photoCaption').value);
+  await fetch('/api/specimens/'+id+'/photos',{method:'POST',body:fd});
+  fileInput.value='';
+  document.getElementById('photoCaption').value='';
+  togglePhotoForm();
+  loadPhotos(id);
+}
+
+async function deletePhoto(evt,photoId){
+  evt.stopPropagation();
+  if(!confirm('Delete this photo?')) return;
+  await fetch('/api/photos/'+photoId,{method:'DELETE'});
+  const id=document.getElementById('f_id').value;
+  if(id) loadPhotos(id);
+}
+
+async function openEdit(id){
+  const r=await fetch('/api/specimens/'+id);
+  const d=await r.json();
+  // [FIX 2026-05-11] Remember the loaded record. saveSpecimen() uses this as
+  // the diff baseline so we only PUT fields that actually changed.
+  editOriginal = d;
+  fields.forEach(f=>{ const el=document.getElementById('f_'+f); if(el) el.value=d[f]==null?'':d[f] });
+  document.getElementById('f_collection').value=mapCollection(d.collection);
+  document.getElementById('modalTitle').textContent='Edit #'+d.number+' — '+d.mineral;
+  document.getElementById('deleteBtn').style.display='';
+  document.getElementById('photoSection').style.display='';
+  document.getElementById('photoAddForm').classList.remove('active');
+  updateWavelengthHint();
+  document.getElementById('modal').classList.add('active');
+  document.body.style.overflow='hidden';
+  loadPhotos(id);
+}
+
+function openAdd(){
+  fields.forEach(f=>{ const el=document.getElementById('f_'+f); if(el) el.value='' });
+  // [FIX 2026-05-11] No baseline for a new record — saveSpecimen() will send everything the user filled in.
+  editOriginal = null;
+  document.getElementById('modalTitle').textContent='Add New Specimen';
+  document.getElementById('deleteBtn').style.display='none';
+  document.getElementById('photoSection').style.display='none';
+  document.getElementById('photoGallery').innerHTML='';
+  document.getElementById('modal').classList.add('active');
+  document.body.style.overflow='hidden';
+}
+
+function closeModal(){
+  document.getElementById('modal').classList.remove('active');
+  document.body.style.overflow='';
+  editOriginal = null;
+}
+
+async function saveSpecimen(){
+  const id=document.getElementById('f_id').value;
+  let data;
+  if(id && editOriginal){
+    // [FIX 2026-05-11] EDIT path: build a diff against the loaded record.
+    // Only PUT fields the user actually changed. Prevents:
+    //  - null → "" overwrites on fields the user never touched
+    //  - personal/inventory → COL flips via the display-only mapCollection
+    data = {};
+    fields.filter(f=>f!=='id').forEach(f=>{
+      const el=document.getElementById('f_'+f);
+      if(!el) return;
+      const formVal=el.value;
+      const origVal=editOriginal[f];
+      if(f==='collection'){
+        // Form shows the display-mapped value. Only send if the user picked a different category.
+        if(mapCollection(origVal)!==formVal) data[f]=formVal;
+        return;
+      }
+      if(f==='number'){
+        const newN=parseInt(formVal)||0;
+        if(newN!==(origVal||0)) data[f]=newN;
+        return;
+      }
+      if(f==='weight_grams'){
+        const newW=formVal?(parseFloat(formVal)||null):null;
+        if(newW!==origVal) data[f]=newW;
+        return;
+      }
+      // String fields: form "" represents either null or "" in DB. Only treat as change if values truly differ.
+      const origStr=origVal==null?'':String(origVal);
+      if(formVal!==origStr) data[f]=formVal;
+    });
+  } else {
+    // ADD path: no baseline. Send everything the user filled in.
+    data={};
+    fields.filter(f=>f!=='id').forEach(f=>{ const el=document.getElementById('f_'+f); if(el) data[f]=el.value });
+    data.number=parseInt(data.number)||0;
+    if(data.weight_grams) data.weight_grams=parseFloat(data.weight_grams)||null; else data.weight_grams=null;
+  }
+  const url=id?'/api/specimens/'+id:'/api/specimens';
+  const method=id?'PUT':'POST';
+  const resp=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const result=await resp.json();
+  closeModal();
+  await loadData();
+  populateFilters();
+  // If was new and we got an id, open edit so user can add photos
+  if(!id && result.id){
+    openEdit(result.id);
+  }
+}
+
+async function deleteSpecimen(){
+  if(!confirm('Delete this specimen permanently?')) return;
+  const id=document.getElementById('f_id').value;
+  await fetch('/api/specimens/'+id,{method:'DELETE'});
+  closeModal();
+  await loadData();
+  populateFilters();
+}
+
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+// --- People ---
+let allPeople=[];
+async function loadPeopleDatalist(){
+  const r=await fetch('/api/people');
+  allPeople=await r.json();
+  const dl=document.getElementById('peopleDatalist');
+  dl.innerHTML=allPeople.map(p=>'<option value="'+esc(p.name)+'">').join('');
+}
+function matchPurchasedFrom(){
+  const val=document.getElementById('f_purchased_from').value;
+  const match=allPeople.find(p=>p.name===val);
+  document.getElementById('f_purchased_from_id').value=match?match.id:'';
+}
+let peopleCache=[];
+async function loadPeople(){
+  const role=document.getElementById('peopleRoleFilter').value;
+  const params=new URLSearchParams();
+  if(role) params.set('role',role);
+  const r=await fetch('/api/people?'+params);
+  peopleCache=await r.json();
+  filterPeople();
+}
+function filterPeople(){
+  const q=(document.getElementById('peopleSearch').value||'').toLowerCase();
+  let d=peopleCache;
+  if(q) d=d.filter(p=>(p.name||'').toLowerCase().includes(q)||(p.location||'').toLowerCase().includes(q)||(p.specialty||'').toLowerCase().includes(q));
+  const grid=document.getElementById('peopleGrid');
+  grid.innerHTML=d.map(p=>'<div class="person-card" onclick="openPersonEdit('+p.id+')"><div class="person-top"><span class="person-name">'+esc(p.name)+'</span><span class="role-badge role-'+esc(p.role)+'">'+esc(p.role)+'</span></div>'+(p.location?'<div class="person-detail">📍 '+esc(p.location)+'</div>':'')+(p.specialty?'<div class="person-detail">'+esc(p.specialty)+'</div>':'')+(p.specimen_count?'<div class="person-specimens">'+p.specimen_count+' specimen'+(p.specimen_count!==1?'s':'')+'</div>':'')+'</div>').join('');
+}
+function togglePeople(){
+  const panel=document.getElementById('peoplePanel');
+  if(panel.classList.contains('active')){panel.classList.remove('active');document.body.style.overflow='';}
+  else{panel.classList.add('active');document.body.style.overflow='hidden';loadPeople();}
+}
+const personFields=['id','name','role','notes','location','contact_info','website','specialty','first_met'];
+async function openPersonEdit(id){
+  const r=await fetch('/api/people/'+id);
+  const d=await r.json();
+  // [FIX 2026-05-11] Track original so savePerson can diff.
+  editOriginalPerson=d;
+  personFields.forEach(f=>{const el=document.getElementById('p_'+f);if(el)el.value=d[f]==null?'':d[f]});
+  document.getElementById('personModalTitle').textContent='Edit — '+d.name;
+  document.getElementById('personDeleteBtn').style.display='';
+  document.getElementById('personModal').classList.add('active');
+}
+function openPersonAdd(){
+  personFields.forEach(f=>{const el=document.getElementById('p_'+f);if(el)el.value=''});
+  editOriginalPerson=null;
+  document.getElementById('personModalTitle').textContent='Add Person';
+  document.getElementById('personDeleteBtn').style.display='none';
+  document.getElementById('personModal').classList.add('active');
+}
+function closePersonModal(){document.getElementById('personModal').classList.remove('active');editOriginalPerson=null}
+async function savePerson(){
+  const id=document.getElementById('p_id').value;
+  let data;
+  if(id && editOriginalPerson){
+    // [FIX 2026-05-11] EDIT path: diff against original; PUT only changed fields.
+    data={};
+    personFields.filter(f=>f!=='id').forEach(f=>{
+      const el=document.getElementById('p_'+f);
+      if(!el) return;
+      const formVal=el.value;
+      const origVal=editOriginalPerson[f];
+      const origStr=origVal==null?'':String(origVal);
+      if(formVal!==origStr) data[f]=formVal;
+    });
+  } else {
+    // ADD path: send everything.
+    data={};
+    personFields.filter(f=>f!=='id').forEach(f=>{const el=document.getElementById('p_'+f);if(el)data[f]=el.value});
+  }
+  const url=id?'/api/people/'+id:'/api/people';
+  const method=id?'PUT':'POST';
+  await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  closePersonModal();
+  loadPeople();
+  loadPeopleDatalist();
+}
+async function deletePerson(){
+  if(!confirm('Delete this person?')) return;
+  const id=document.getElementById('p_id').value;
+  await fetch('/api/people/'+id,{method:'DELETE'});
+  closePersonModal();
+  loadPeople();
+  loadPeopleDatalist();
+}
+document.getElementById('personModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closePersonModal()});
+
+loadPeopleDatalist();
+loadData().then(populateFilters);
+</script>
+</body>
+</html>
+</parameter>
+</invoke>
