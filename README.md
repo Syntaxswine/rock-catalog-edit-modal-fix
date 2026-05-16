@@ -88,7 +88,16 @@ See [DEPLOY.md](DEPLOY.md) for step-by-step instructions. Summary:
 
 - **It does not retroactively repair records corrupted by the bug.** Any records previously edited will still have their `NULL` columns set to `""` and possibly have their `collection` field flipped. Recovery requires a backup or snapshot from before the corruption.
 - **It does not change the display behavior of `mapCollection`.** `personal` records still display as `COL` in the table view. The fix is just that no-op saves no longer write the displayed value back. Whether `personal` and `COL` should be merged at the schema level is a separate design decision.
-- **It is scoped narrowly to the edit-modal bug.** Other catalog quirks (TN-number collisions, vocabulary inconsistencies, etc.) are out of scope.
+- **It is scoped narrowly to the edit-modal bug.** Other catalog quirks (TN-number collisions, vocabulary inconsistencies, etc.) are out of scope of *this* file but are addressed by the companion files below.
+
+## Companion follow-on work
+
+After the edit-modal fix landed, additional hardening was specified for the same catalog. These files are bundled here for the same recipient(s):
+
+- [**BUILDER-INSTRUCTIONS-TN-UNIQUE-v2.md**](BUILDER-INSTRUCTIONS-TN-UNIQUE-v2.md) — Specification for three independent improvements: an `audit_log` table with INSERT/UPDATE/DELETE triggers, an atomic `next-tn` allocation endpoint, and API-layer duplicate prevention. None of these require resolving any legacy duplicate TN values first; the DB-level `UNIQUE` constraint stays deferred until physical access allows the underlying renumbering work.
+- [**server-patches.py**](server-patches.py) — Reference Python implementation of everything in the v2 spec, organized into four sections (audit log DDL, next-TN allocation, duplicate-prevention handlers, routing sketch). Has an embedded smoke-test suite — run `python server-patches.py` and it spins up an in-memory SQLite, exercises every code path, and asserts the expected behavior. All seven assertions pass on 2026-05-16. Meant to be reviewed and integrated into the existing `server.py` by the catalog's maintainer rather than dropped in wholesale.
+
+The edit-modal fix is the immediate, applied-and-verified deliverable. The TN-unique work is the natural follow-up — still independent of any physical-access-blocked work, still no schema breaking change, and adds the audit-trail foundation that makes future recovery cheaper.
 
 ## License
 
